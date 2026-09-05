@@ -847,27 +847,121 @@ const gameState = {
 
         const toggleDifficultyBtn = document.getElementById('toggleDifficultyBtn');
         const difficultySection = document.getElementById('difficultySection');
-        toggleDifficultyBtn.addEventListener('click', function() {
-            AudioFX.playClick();
-            if (difficultySection.style.display === 'none' || difficultySection.style.display === '') {
-                difficultySection.style.display = 'block';
-                toggleDifficultyBtn.textContent = '收起难度设置';
-            } else {
-                difficultySection.style.display = 'none';
-                toggleDifficultyBtn.textContent = '难度设置';
-            }
-        });
-
         const toggleRulesBtn = document.getElementById('toggleRulesBtn');
         const rulesSection = document.getElementById('rulesSection');
+        const panelOverlay = document.getElementById('panelOverlay');
+
+        const panels = {
+            difficulty: { shell: document.getElementById('difficultyShell'), btn: toggleDifficultyBtn },
+            rules: { shell: document.getElementById('rulesShell'), btn: toggleRulesBtn }
+        };
+        let activePanel = null;
+
+        difficultySection.style.display = 'block';
+        rulesSection.style.display = 'block';
+
+        function openPanel(name) {
+            const panel = panels[name];
+            if (!panel || activePanel === name) return;
+            if (activePanel) closePanel(activePanel, true);
+            panel.shell.classList.add('open');
+            panel.shell.setAttribute('aria-hidden', 'false');
+            panel.btn.classList.add('active');
+            panelOverlay.classList.add('show');
+            document.body.classList.add('panel-open');
+            activePanel = name;
+        }
+
+        function closePanel(name, silent) {
+            const panel = panels[name];
+            if (!panel) return;
+            panel.shell.classList.remove('open');
+            panel.shell.setAttribute('aria-hidden', 'true');
+            panel.btn.classList.remove('active');
+            if (activePanel === name) activePanel = null;
+            if (!activePanel) {
+                panelOverlay.classList.remove('show');
+                document.body.classList.remove('panel-open');
+            }
+            if (!silent) AudioFX.playClick();
+        }
+
+        function togglePanel(name) {
+            if (activePanel === name) {
+                closePanel(name, true);
+            } else {
+                openPanel(name);
+            }
+        }
+
+        toggleDifficultyBtn.addEventListener('click', function() {
+            AudioFX.playClick();
+            togglePanel('difficulty');
+        });
+
         toggleRulesBtn.addEventListener('click', function() {
             AudioFX.playClick();
-            if (rulesSection.style.display === 'none' || rulesSection.style.display === '') {
-                rulesSection.style.display = 'block';
-                toggleRulesBtn.textContent = '收起游戏规则';
-            } else {
-                rulesSection.style.display = 'none';
-                toggleRulesBtn.textContent = '游戏规则';
+            togglePanel('rules');
+        });
+
+        Object.keys(panels).forEach(function(name) {
+            const panel = panels[name];
+            panel.shell.addEventListener('click', function(e) {
+                if (!e.target.closest('.panel-window')) {
+                    closePanel(name);
+                }
+            });
+            const closeBtn = panel.shell.querySelector('[data-panel-close]');
+            if (closeBtn) {
+                closeBtn.addEventListener('click', function() {
+                    closePanel(name);
+                });
+            }
+            enableSheetDrag(name);
+        });
+
+        function enableSheetDrag(name) {
+            const panel = panels[name];
+            const win = panel.shell.querySelector('.panel-window');
+            const grips = panel.shell.querySelectorAll('.panel-handle, .panel-head');
+            let startY = 0, delta = 0, startAt = 0, dragging = false;
+
+            grips.forEach(function(grip) {
+                grip.addEventListener('touchstart', function(e) {
+                    if (activePanel !== name) return;
+                    dragging = true;
+                    startY = e.touches[0].clientY;
+                    startAt = Date.now();
+                    delta = 0;
+                    win.style.transition = 'none';
+                }, { passive: true });
+
+                grip.addEventListener('touchmove', function(e) {
+                    if (!dragging) return;
+                    delta = Math.max(0, e.touches[0].clientY - startY);
+                    win.style.transform = 'translateY(' + delta + 'px)';
+                }, { passive: true });
+
+                grip.addEventListener('touchend', function() {
+                    if (!dragging) return;
+                    dragging = false;
+                    win.style.transition = '';
+                    win.style.transform = '';
+                    if (delta > 90 || (delta > 28 && Date.now() - startAt < 260)) {
+                        closePanel(name);
+                    }
+                    delta = 0;
+                });
+            });
+        }
+
+        panelOverlay.addEventListener('click', function() {
+            if (activePanel) closePanel(activePanel);
+        });
+
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape' && activePanel) {
+                closePanel(activePanel);
             }
         });
 

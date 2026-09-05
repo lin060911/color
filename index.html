@@ -89,91 +89,6 @@
             <button id="toggleRulesBtn" class="toggle-btn2">游戏规则</button>
         </div>
 
-        <div class="initial-difficulty" id="difficultySection">
-            <div class="difficulty-selector">
-                <h3 class="difficulty-title">🎮初始难度选择</h3>
-                <div class="difficulty-display" id="selectedDifficultyDisplay">1 级</div>
-
-                <div class="difficulty-slider-container">
-                    <input type="range" min="1" max="50" value="1" class="difficulty-slider" id="difficultySlider">
-                    <div class="slider-marks">
-                        <span class="slider-mark active" data-value="1">1</span>
-                        <span class="slider-mark" data-value="10"><strong>10</strong></span>
-                        <span class="slider-mark" data-value="20"><strong>20</strong></span>
-                        <span class="slider-mark" data-value="30"><strong>30</strong></span>
-                        <span class="slider-mark" data-value="40"><strong>40</strong></span>
-                        <span class="slider-mark" data-value="50"><strong>50</strong></span>
-                    </div>
-                </div>
-
-                <div class="difficulty-preview">
-                    <div class="difficulty-preview-item">
-                        <div class="difficulty-preview-label">网格大小</div>
-                        <div id="previewGridSize" class="difficulty-preview-value">2×2</div>
-                    </div>
-                    <div class="difficulty-preview-item">
-                        <div class="difficulty-preview-label">色差 ΔE</div>
-                        <div id="previewColorDiff" class="difficulty-preview-value">15.0</div>
-                    </div>
-                    <div class="difficulty-preview-item">
-                        <div class="difficulty-preview-label">得分倍率</div>
-                        <div id="previewMultiplier" class="difficulty-preview-value">1.0x</div>
-                    </div>
-                    <div class="difficulty-preview-item">
-                        <div class="difficulty-preview-label">形状</div>
-                        <div id="previewShape" class="difficulty-preview-value">正方形</div>
-                    </div>
-                </div>
-            </div>
-
-            <div class="difficulty-selector" id="timeSettings" style="display: none;">
-                <h3 class="difficulty-title">⏱️限时模式设置</h3>
-                <div class="time-display" id="selectedTimeDisplay">30 秒</div>
-
-                <div class="time-slider-container">
-                    <input type="range" min="30" max="300" value="30" class="time-slider" id="timeSlider">
-                    <div class="time-marks">
-                        <span class="time-mark active" data-value="30">30秒</span>
-                        <span class="time-mark" data-value="120">2分钟</span>
-                        <span class="time-mark" data-value="210">3分30秒</span>
-                        <span class="time-mark" data-value="300">5分钟</span>
-                    </div>
-                </div>
-
-                <div class="time-preview">
-                    <div class="time-preview-item">
-                        <div class="time-preview-label">时间限制</div>
-                        <div id="previewTime" class="time-preview-value">30秒</div>
-                    </div>
-                    <div class="time-preview-item">
-                        <div class="time-preview-label">目标</div>
-                        <div id="previewTimeTarget" class="time-preview-value">尽可能多得分</div>
-                    </div>
-                    <div class="time-preview-item">
-                        <div class="time-preview-label">计分方式</div>
-                        <div id="previewTimeScoring" class="time-preview-value">得分/秒</div>
-                    </div>
-                </div>
-            </div>
-
-            <div class="apply-button-container">
-                <button class="apply-btn" id="applySettingsBtn">应用设置</button>
-            </div>
-        </div>
-
-        <div class="instructions" id="rulesSection">
-            <h3>ℹ️游戏规则<(￣︶￣)↘</h3>
-            <ul>
-                <li><strong>经典模式</strong>：找到网格中颜色不同的色块并点击，每正确3次进入下一阶段，难度提升，得分倍率提升，选择错误则游戏结束</li>
-                <br>
-                <li><strong>限时模式</strong>：在限定时间内尽可能多地找出不同色块,<strong>期间难度不会提升</strong>，时间耗尽或选错则结束，按[得分/秒]计入成绩</li>
-                <br>
-                <li>可以通过拖动条选择初始难度,最高50级,限时模式还可调节时长,<strong>记得点击"应用设置"</strong></li>
-
-                <li>难度41级开始为《返璞归真》,在最少的色块里,挑战极致辨识能力</li>
-                <li>试试点击标题里的🌈</li>
-            </ul>
-        </div>
     </div>
 
     <div class="notification" id="notification">设置已应用！</div>
@@ -182,6 +97,117 @@
         <br>
     v1.0.2<br>© 2026 L1Nzy<br>lin060911@qq.com
     </p>
+
+    <div class="panel-overlay" id="panelOverlay"></div>
+
+    <div class="panel-shell" id="difficultyShell" role="dialog" aria-modal="true" aria-labelledby="difficultyPanelTitle" aria-hidden="true">
+        <div class="panel-window">
+            <div class="panel-handle"></div>
+            <div class="panel-head">
+                <h3 class="panel-title" id="difficultyPanelTitle">🎮难度设置</h3>
+                <button type="button" class="panel-close-btn" data-panel-close>收起</button>
+            </div>
+            <div class="panel-body">
+                <div class="initial-difficulty" id="difficultySection">
+                    <div class="difficulty-selector">
+                        <h3 class="difficulty-title">🎮初始难度选择</h3>
+                        <div class="difficulty-display" id="selectedDifficultyDisplay">1 级</div>
+
+                        <div class="difficulty-slider-container">
+                            <input type="range" min="1" max="50" value="1" class="difficulty-slider" id="difficultySlider">
+                            <div class="slider-marks">
+                                <span class="slider-mark active" data-value="1">1</span>
+                                <span class="slider-mark" data-value="10"><strong>10</strong></span>
+                                <span class="slider-mark" data-value="20"><strong>20</strong></span>
+                                <span class="slider-mark" data-value="30"><strong>30</strong></span>
+                                <span class="slider-mark" data-value="40"><strong>40</strong></span>
+                                <span class="slider-mark" data-value="50"><strong>50</strong></span>
+                            </div>
+                        </div>
+
+                        <div class="difficulty-preview">
+                            <div class="difficulty-preview-item">
+                                <div class="difficulty-preview-label">网格大小</div>
+                                <div id="previewGridSize" class="difficulty-preview-value">2×2</div>
+                            </div>
+                            <div class="difficulty-preview-item">
+                                <div class="difficulty-preview-label">色差 ΔE</div>
+                                <div id="previewColorDiff" class="difficulty-preview-value">15.0</div>
+                            </div>
+                            <div class="difficulty-preview-item">
+                                <div class="difficulty-preview-label">得分倍率</div>
+                                <div id="previewMultiplier" class="difficulty-preview-value">1.0x</div>
+                            </div>
+                            <div class="difficulty-preview-item">
+                                <div class="difficulty-preview-label">形状</div>
+                                <div id="previewShape" class="difficulty-preview-value">正方形</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="difficulty-selector" id="timeSettings" style="display: none;">
+                        <h3 class="difficulty-title">⏱️限时模式设置</h3>
+                        <div class="time-display" id="selectedTimeDisplay">30 秒</div>
+
+                        <div class="time-slider-container">
+                            <input type="range" min="30" max="300" value="30" class="time-slider" id="timeSlider">
+                            <div class="time-marks">
+                                <span class="time-mark active" data-value="30">30秒</span>
+                                <span class="time-mark" data-value="120">2分钟</span>
+                                <span class="time-mark" data-value="210">3分30秒</span>
+                                <span class="time-mark" data-value="300">5分钟</span>
+                            </div>
+                        </div>
+
+                        <div class="time-preview">
+                            <div class="time-preview-item">
+                                <div class="time-preview-label">时间限制</div>
+                                <div id="previewTime" class="time-preview-value">30秒</div>
+                            </div>
+                            <div class="time-preview-item">
+                                <div class="time-preview-label">目标</div>
+                                <div id="previewTimeTarget" class="time-preview-value">尽可能多得分</div>
+                            </div>
+                            <div class="time-preview-item">
+                                <div class="time-preview-label">计分方式</div>
+                                <div id="previewTimeScoring" class="time-preview-value">得分/秒</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="apply-button-container">
+                        <button class="apply-btn" id="applySettingsBtn">应用设置</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="panel-shell" id="rulesShell" role="dialog" aria-modal="true" aria-labelledby="rulesPanelTitle" aria-hidden="true">
+        <div class="panel-window">
+            <div class="panel-handle"></div>
+            <div class="panel-head">
+                <h3 class="panel-title" id="rulesPanelTitle">ℹ️游戏规则</h3>
+                <button type="button" class="panel-close-btn" data-panel-close>收起</button>
+            </div>
+            <div class="panel-body">
+                <div class="instructions" id="rulesSection">
+                    <h3>ℹ️游戏规则<(￣︶￣)↘</h3>
+                    <ul>
+                        <li><strong>经典模式</strong>：找到网格中颜色不同的色块并点击，每正确3次进入下一阶段，难度提升，得分倍率提升，选择错误则游戏结束</li>
+                        <br>
+                        <li><strong>限时模式</strong>：在限定时间内尽可能多地找出不同色块,<strong>期间难度不会提升</strong>，时间耗尽或选错则结束，按[得分/秒]计入成绩</li>
+                        <br>
+                        <li>可以通过拖动条选择初始难度,最高50级,限时模式还可调节时长,<strong>记得点击"应用设置"</strong></li>
+
+                        <li>难度41级开始为《返璞归真》,在最少的色块里,挑战极致辨识能力</li>
+                        <li>试试点击标题里的🌈</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <script src="audio.js"></script>
     <script src="game.js"></script>
 </body>

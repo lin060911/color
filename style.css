@@ -1325,7 +1325,7 @@
             box-shadow: 0 4px 12px var(--shadow-color);
             transform: translateX(150%);
             transition: transform 0.3s ease;
-            z-index: 1000;
+            z-index: 1200;
         }
 
         .notification.show {
@@ -1518,6 +1518,146 @@
             transition: color 0.3s ease;
         }
 
+        .panel-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.45);
+            -webkit-backdrop-filter: blur(2px);
+            backdrop-filter: blur(2px);
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.28s ease, visibility 0.28s ease;
+            z-index: 900;
+        }
+
+        .panel-overlay.show {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .panel-shell {
+            position: fixed;
+            inset: 0;
+            z-index: 1000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 24px 16px;
+            visibility: hidden;
+            pointer-events: none;
+        }
+
+        .panel-shell.open {
+            visibility: visible;
+            pointer-events: auto;
+        }
+
+        .panel-window {
+            width: 100%;
+            max-width: 520px;
+            max-height: min(84vh, 700px);
+            display: flex;
+            flex-direction: column;
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.28);
+            overflow: hidden;
+            opacity: 0;
+            transform: translateY(18px) scale(0.96);
+            transition: transform 0.32s cubic-bezier(0.34, 1.4, 0.64, 1), opacity 0.24s ease;
+        }
+
+        .panel-shell.open .panel-window {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+        }
+
+        .panel-handle {
+            display: none;
+        }
+
+        .panel-head {
+            flex: 0 0 auto;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 14px 16px;
+            border-bottom: 1px solid var(--border-color);
+            background: var(--card-bg);
+        }
+
+        .panel-title {
+            font-size: 1.05rem;
+            font-weight: 700;
+            color: var(--text-color);
+            margin: 0;
+            letter-spacing: -0.01em;
+        }
+
+        .panel-close-btn {
+            flex: 0 0 auto;
+            width: auto;
+            min-width: 76px;
+            max-width: 110px;
+            padding: 8px 16px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            border: none;
+            border-radius: 8px;
+            background: var(--btn-action-bg);
+            color: var(--btn-action-text);
+            cursor: pointer;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .panel-close-btn:hover {
+            transform: scale(1.06);
+            box-shadow: 0 4px 14px var(--btn-action-hover-shadow, var(--shadow-color));
+        }
+
+        .panel-close-btn:active {
+            transform: scale(0.94);
+        }
+
+        .panel-body {
+            flex: 1 1 auto;
+            min-height: 0;
+            padding: 16px;
+            overflow-y: auto;
+            overscroll-behavior: contain;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        .panel-window .initial-difficulty,
+        .panel-window .instructions {
+            display: block;
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            max-width: 100%;
+            background: transparent;
+            border: none;
+            box-shadow: none;
+        }
+
+        body.panel-open {
+            overflow: hidden;
+        }
+
+        .toggle-btn1.active,
+        .toggle-btn2.active {
+            box-shadow: 0 4px 16px var(--btn-action-hover-shadow, var(--shadow-color));
+            filter: brightness(1.06);
+        }
+
+        .toggle-btn1.active::after,
+        .toggle-btn2.active::after {
+            content: ' · 已展开';
+            font-weight: 500;
+        }
+
         @media (max-width: 768px) {
             .game-info {
                 display: grid;
@@ -1547,14 +1687,67 @@
             }
 
             .controls {
-                flex-direction: column;
-                align-items: center;
+                display: grid;
+                grid-template-columns: repeat(2, minmax(0, 1fr));
                 gap: 10px;
+                align-items: stretch;
+            }
+
+            .controls button {
+                width: 100%;
+                max-width: 100%;
+                min-width: 0;
+                flex: 1 1 auto;
             }
 
             button {
                 width: 100%;
                 max-width: 100%;
+            }
+
+            .panel-shell {
+                align-items: flex-end;
+                padding: 0;
+            }
+
+            .panel-window {
+                max-width: 100%;
+                max-height: 82vh;
+                border-radius: 20px 20px 0 0;
+                border-left: none;
+                border-right: none;
+                border-bottom: none;
+                box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.25);
+                transform: translateY(100%);
+                padding-bottom: env(safe-area-inset-bottom, 0px);
+            }
+
+            .panel-shell.open .panel-window {
+                transform: translateY(0);
+            }
+
+            .panel-handle {
+                display: block;
+                flex: 0 0 auto;
+                width: 44px;
+                height: 4px;
+                margin: 8px auto 2px;
+                border-radius: 999px;
+                background: var(--text-color-light);
+                opacity: 0.4;
+            }
+
+            .panel-head {
+                padding: 8px 16px 12px;
+            }
+
+            .panel-body {
+                padding: 12px 16px 20px;
+            }
+
+            .toggle-btn1.active::after,
+            .toggle-btn2.active::after {
+                content: none;
             }
 
             .color-grid-container {
@@ -1603,6 +1796,15 @@
 
             .initial-difficulty, .time-settings {
                 padding: 12px 10px;
+            }
+
+            .controls {
+                gap: 8px;
+            }
+
+            .controls button {
+                padding: 10px 6px;
+                font-size: 0.85rem;
             }
 
             .slider-mark, .time-mark {
