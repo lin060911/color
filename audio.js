@@ -1,132 +1,191 @@
-const AudioFX = (function() {
-            let ctx = null;
-            let masterGain = null;
-            let muted = false;
+const AudioFX = (function () {
+    'use strict';
 
-            function init() {
-                if (ctx) return;
-                try {
-                    ctx = new (window.AudioContext || window.webkitAudioContext)();
-                    masterGain = ctx.createGain();
-                    masterGain.gain.value = 0.3;
-                    masterGain.connect(ctx.destination);
-                } catch(e) {
-                    console.warn('Web Audio API not supported');
-                }
-            }
+    let ctx = null;
+    let masterGain = null;
+    let muted = false;
+    let lastHoverAt = 0;
+    const MASTER_VOLUME = 0.3;
 
-            function resume() {
-                init();
-                if (ctx && ctx.state === 'suspended') {
-                    ctx.resume();
-                }
-            }
+    function init() {
+        if (ctx) return;
+        try {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (!AudioCtx) return;
+            ctx = new AudioCtx();
+            masterGain = ctx.createGain();
+            masterGain.gain.value = muted ? 0 : MASTER_VOLUME;
+            masterGain.connect(ctx.destination);
+        } catch (e) {
+            console.warn('Web Audio API not supported');
+        }
+    }
 
-            function playTone(freq, duration, type, volume, attack) {
-                if (muted || !ctx) return;
-                attack = attack || 0.01;
-                volume = volume || 0.3;
-                const osc = ctx.createOscillator();
-                const gain = ctx.createGain();
-                osc.type = type || 'sine';
-                osc.frequency.value = freq;
-                gain.gain.setValueAtTime(0, ctx.currentTime);
-                gain.gain.linearRampToValueAtTime(volume, ctx.currentTime + attack);
-                gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
-                osc.connect(gain);
-                gain.connect(masterGain);
-                osc.start(ctx.currentTime);
-                osc.stop(ctx.currentTime + duration + 0.05);
-            }
+    function resume() {
+        init();
+        if (ctx && ctx.state === 'suspended') {
+            const task = ctx.resume();
+            if (task && typeof task.catch === 'function') task.catch(function () {});
+        }
+    }
 
-            function playClick() {
-                resume();
-                if (muted || !ctx) return;
-                const osc = ctx.createOscillator();
-                const gain = ctx.createGain();
-                osc.type = 'sine';
-                osc.frequency.value = 1200;
-                gain.gain.setValueAtTime(0.06, ctx.currentTime);
-                gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.04);
-                osc.connect(gain);
-                gain.connect(masterGain);
-                osc.start(ctx.currentTime);
-                osc.stop(ctx.currentTime + 0.05);
-            }
+    /** 在 Web Audio 时间轴上排程，避免 setTimeout 带来的节奏抖动 */
+    function playTone(freq, duration, type, volume, attack, delay) {
+        if (muted || !ctx) return;
+        attack = attack || 0.01;
+        volume = volume || 0.3;
+        delay = delay || 0;
+        const startAt = ctx.currentTime + delay;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = type || 'sine';
+        osc.frequency.setValueAtTime(freq, startAt);
+        gain.gain.setValueAtTime(0.0001, startAt);
+        gain.gain.linearRampToValueAtTime(volume, startAt + attack);
+        gain.gain.exponentialRampToValueAtTime(0.0001, startAt + duration);
+        osc.connect(gain);
+        gain.connect(masterGain);
+        osc.start(startAt);
+        osc.stop(startAt + duration + 0.04);
+    }
 
-            function playHover() {
-                resume();
-                if (muted || !ctx) return;
-                playTone(523.25, 0.03, 'sine', 0.025, 0.008);
-            }
+    function playSequence(notes, type, volume) {
+        if (muted) return;
+        resume();
+        notes.forEach(function (note) {
+            const freq = Array.isArray(note) ? note[0] : note;
+            const delay = Array.isArray(note) ? note[1] : 0;
+            const duration = Array.isArray(note) ? note[2] : 0.15;
+            playTone(freq, duration, type, volume, 0.01, delay);
+        });
+    }
 
-            function playCorrect() {
-                resume();
-                playTone(523.25, 0.15, 'sine', 0.25, 0.01);
-                setTimeout(() => playTone(659.25, 0.15, 'sine', 0.25, 0.01), 80);
-                setTimeout(() => playTone(783.99, 0.2, 'sine', 0.25, 0.01), 160);
-            }
+    function playClick() {
+        if (muted) return;
+        resume();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(1200, now);
+        osc.frequency.exponentialRampToValueAtTime(900, now + 0.04);
+        gain.gain.setValueAtTime(0.07, now);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.045);
+        osc.connect(gain);
+        gain.connect(masterGain);
+        osc.start(now);
+        osc.stop(now + 0.06);
+    }
 
-            function playIncorrect() {
-                resume();
-                playTone(220, 0.3, 'sawtooth', 0.2, 0.02);
-                setTimeout(() => playTone(165, 0.4, 'sawtooth', 0.2, 0.02), 100);
-            }
+    function playHover() {
+        const now = performance.now();
+        if (now - lastHoverAt < 70) return;
+        lastHoverAt = now;
+        if (muted) return;
+        resume();
+        playTone(523.25, 0.03, 'sine', 0.02, 0.006);
+    }
 
-            function playStageUp() {
-                resume();
-                const notes = [523.25, 659.25, 783.99, 1046.5];
-                notes.forEach((f, i) => {
-                    setTimeout(() => playTone(f, 0.18, 'sine', 0.22, 0.01), i * 100);
-                });
-            }
+    function playCorrect() {
+        playSequence([
+            [523.25, 0, 0.14],
+            [659.25, 0.075, 0.14],
+            [783.99, 0.15, 0.16],
+            [1046.50, 0.225, 0.2]
+        ], 'sine', 0.2);
+    }
 
-            function playTimerTick() {
-                resume();
-                playTone(880, 0.05, 'square', 0.12, 0.005);
-            }
+    function playIncorrect() {
+        if (muted) return;
+        resume();
+        playTone(220, 0.28, 'sawtooth', 0.18, 0.02, 0);
+        playTone(164.81, 0.38, 'sawtooth', 0.18, 0.02, 0.1);
+        // 直接在同一时间轴上接结束乐句，避免依赖 setTimeout 造成重叠
+        playTone(392.00, 0.26, 'triangle', 0.17, 0.01, 0.44);
+        playTone(311.13, 0.26, 'triangle', 0.17, 0.01, 0.59);
+        playTone(261.63, 0.28, 'triangle', 0.17, 0.01, 0.74);
+        playTone(196.00, 0.4, 'triangle', 0.17, 0.01, 0.89);
+    }
 
-            function playGameOver() {
-                resume();
-                const notes = [392, 311.13, 261.63, 196];
-                notes.forEach((f, i) => {
-                    setTimeout(() => playTone(f, 0.3, 'triangle', 0.2, 0.02), i * 150);
-                });
-            }
+    function playStageUp() {
+        playSequence([
+            [523.25, 0, 0.16],
+            [659.25, 0.09, 0.16],
+            [783.99, 0.18, 0.16],
+            [1046.50, 0.27, 0.2],
+            [1318.51, 0.38, 0.24]
+        ], 'triangle', 0.18);
+    }
 
-            function playApply() {
-                resume();
-                playTone(440, 0.1, 'sine', 0.2, 0.01);
-                setTimeout(() => playTone(660, 0.12, 'sine', 0.2, 0.01), 60);
-            }
+    function playVictory() {
+        playSequence([
+            [523.25, 0, 0.16],
+            [659.25, 0.1, 0.16],
+            [783.99, 0.2, 0.16],
+            [1046.50, 0.3, 0.18],
+            [1318.51, 0.42, 0.18],
+            [1567.98, 0.54, 0.3],
+            [1046.50, 0.64, 0.55],
+            [1318.51, 0.64, 0.55],
+            [1567.98, 0.64, 0.55]
+        ], 'sine', 0.16);
+    }
 
-            function playStart() {
-                resume();
-                playTone(330, 0.12, 'sine', 0.22, 0.01);
-                setTimeout(() => playTone(494, 0.12, 'sine', 0.22, 0.01), 70);
-                setTimeout(() => playTone(660, 0.18, 'sine', 0.22, 0.01), 140);
-            }
+    function playTimerTick() {
+        if (muted) return;
+        resume();
+        playTone(880, 0.055, 'square', 0.09, 0.004);
+    }
 
-            function setMuted(val) {
-                muted = val;
-            }
+    function playGameOver() {
+        playSequence([
+            [392.00, 0, 0.28],
+            [311.13, 0.15, 0.28],
+            [261.63, 0.3, 0.3],
+            [196.00, 0.45, 0.42]
+        ], 'triangle', 0.17);
+    }
 
-            function isMuted() {
-                return muted;
-            }
+    function playApply() {
+        playSequence([
+            [440, 0, 0.1],
+            [660, 0.06, 0.14]
+        ], 'sine', 0.18);
+    }
 
-            return {
-                init: resume,
-                playClick,
-                playHover,
-                playCorrect,
-                playIncorrect,
-                playStageUp,
-                playTimerTick,
-                playGameOver,
-                playApply,
-                playStart,
-                setMuted,
-                isMuted
-            };
-        })();
+    function playStart() {
+        playSequence([
+            [330, 0, 0.12],
+            [493.88, 0.07, 0.12],
+            [660, 0.14, 0.2]
+        ], 'sine', 0.2);
+    }
+
+    function setMuted(val) {
+        muted = !!val;
+        if (ctx && masterGain) {
+            masterGain.gain.setTargetAtTime(muted ? 0 : MASTER_VOLUME, ctx.currentTime, 0.012);
+        }
+    }
+
+    function isMuted() {
+        return muted;
+    }
+
+    return {
+        init: resume,
+        playClick,
+        playHover,
+        playCorrect,
+        playIncorrect,
+        playStageUp,
+        playVictory,
+        playTimerTick,
+        playGameOver,
+        playApply,
+        playStart,
+        setMuted,
+        isMuted
+    };
+})();

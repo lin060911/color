@@ -3,13 +3,15 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#4299e1">
     <title>色彩大师</title>
-    <link rel="icon" type="image/png" sizes="32 * 32" href="image/1.png">
+    <link rel="icon" type="image/svg+xml" href="favicon.svg">
     <link rel="stylesheet" href="style.css">
 </head>
 <body class="theme-0 light-theme">
     <div class="container">
         <header>
+            <button id="soundToggle" class="sound-toggle" type="button" aria-label="关闭音效" aria-pressed="false" title="音效开关">🔊</button>
             <h1>色彩大师<span class="rainbow-emoji" title="似乎会有什么色彩会出现。。。">🌈</span></h1>
             <p class="subtitle">找出不同的那一个色块，难度会慢慢提升，试试你能拿多少分吧ヾ(≧▽≦*)o</p>
         </header>
@@ -29,6 +31,7 @@
             <div class="info-box">
                 <div class="info-label">当前阶段</div>
                 <div id="stage" class="info-value">1</div>
+                <div class="info-detail" id="stageDetail">初始难度</div>
             </div>
 
             <div class="info-box">
@@ -45,7 +48,7 @@
 
             <div class="info-box">
                 <div class="info-label" id="targetLabel">目标</div>
-                <div id="targetCount" class="info-value">1/3</div>
+                <div id="targetCount" class="info-value">0/3</div>
                 <div class="info-detail" id="targetDetail">进入下一阶段</div>
             </div>
 
@@ -57,7 +60,7 @@
 
             <div class="info-box">
                 <div class="info-label">历史最高</div>
-                <div id="highScore" class="info-value high-score-detail">0.00</div>
+                <div id="highScore" class="info-value high-score-detail">0</div>
                 <div class="info-detail" id="highScoreDetail">经典模式</div>
             </div>
         </div>
@@ -77,10 +80,10 @@
         </div>
 
         <div class="color-grid-container">
-            <div id="colorGrid" class="color-grid" style="grid-template-columns: repeat(2, 1fr);"></div>
+            <div id="colorGrid" class="color-grid" style="grid-template-columns: repeat(2, 72px);" aria-label="色块网格"></div>
         </div>
 
-        <div id="message" class="message"></div>
+        <div id="message" class="message" role="status" aria-live="polite" aria-atomic="true"></div>
 
         <div class="controls">
             <button id="startBtn">开始游戏</button>
@@ -91,11 +94,11 @@
 
     </div>
 
-    <div class="notification" id="notification">设置已应用！</div>
+    <div class="notification" id="notification" role="status" aria-live="polite">设置已应用！</div>
 
     <p class="footer-text">
         <br>
-    v1.0.2<br>© 2026 L1Nzy<br>lin060911@qq.com
+        v2.0.0 · 色彩感知引擎<br>© 2026 L1Nzy<br>lin060911@qq.com
     </p>
 
     <div class="panel-overlay" id="panelOverlay"></div>
@@ -114,7 +117,7 @@
                         <div class="difficulty-display" id="selectedDifficultyDisplay">1 级</div>
 
                         <div class="difficulty-slider-container">
-                            <input type="range" min="1" max="50" value="1" class="difficulty-slider" id="difficultySlider">
+                            <input type="range" min="1" max="50" value="1" class="difficulty-slider" id="difficultySlider" aria-label="初始难度">
                             <div class="slider-marks">
                                 <span class="slider-mark active" data-value="1">1</span>
                                 <span class="slider-mark" data-value="10"><strong>10</strong></span>
@@ -150,7 +153,7 @@
                         <div class="time-display" id="selectedTimeDisplay">30 秒</div>
 
                         <div class="time-slider-container">
-                            <input type="range" min="30" max="300" value="30" class="time-slider" id="timeSlider">
+                            <input type="range" min="30" max="300" value="30" class="time-slider" id="timeSlider" aria-label="限时时长">
                             <div class="time-marks">
                                 <span class="time-mark active" data-value="30">30秒</span>
                                 <span class="time-mark" data-value="120">2分钟</span>
@@ -166,7 +169,7 @@
                             </div>
                             <div class="time-preview-item">
                                 <div class="time-preview-label">目标</div>
-                                <div id="previewTimeTarget" class="time-preview-value">尽可能多得分</div>
+                                <div id="previewTimeTarget" class="time-preview-value">极限速度</div>
                             </div>
                             <div class="time-preview-item">
                                 <div class="time-preview-label">计分方式</div>
@@ -193,14 +196,11 @@
             <div class="panel-body">
                 <div class="instructions" id="rulesSection">
                     <ul>
-                        <li><strong>经典模式</strong>：找到网格中颜色不同的色块并点击，每正确3次进入下一阶段，难度提升，得分倍率提升，选择错误则游戏结束</li>
-                        <br>
-                        <li><strong>限时模式</strong>：在限定时间内尽可能多地找出不同色块,<strong>期间难度不会提升</strong>，时间耗尽或选错则结束，按[得分/秒]计入成绩</li>
-                        <br>
-                        <li>可以通过拖动条选择初始难度,最高50级,限时模式还可调节时长,<strong>记得点击"应用设置"</strong></li>
-
-                        <li>难度41级开始为《返璞归真》,在最少的色块里,挑战极致辨识能力</li>
-                        <li>试试点击标题里的🌈</li>
+                        <li><strong>经典模式</strong>：找出网格中颜色不同的色块并点击，每正确 3 次进入下一阶段，难度与得分倍率随之提升；选错则本局结束。完成全部 50 个阶段即可通关。</li>
+                        <li><strong>限时模式</strong>：在限定时间内尽可能多地找出不同色块，<strong>期间难度不会提升</strong>；时间耗尽或选错即结束，按 [得分/秒] 计入成绩。</li>
+                        <li>拖动滑块选择难度和时长后，<strong>记得点击“应用设置”</strong>。</li>
+                        <li>第 41 阶段起为《返璞归真》：在更少的色块与更柔和的色调中挑战极致辨识力；第 50 阶段为最终难度。</li>
+                        <li>点击右上角 🔊 可随时开关音效；点击标题里的 🌈 可切换主题。</li>
                     </ul>
                 </div>
             </div>
@@ -208,6 +208,7 @@
     </div>
 
     <script src="audio.js"></script>
+    <script src="color-engine.js"></script>
     <script src="game.js"></script>
 </body>
 </html>
