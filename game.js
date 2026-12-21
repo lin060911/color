@@ -158,6 +158,7 @@ const compareBaseRgb = document.getElementById('compareBaseRgb');
 const compareBaseHsl = document.getElementById('compareBaseHsl');
 const compareDiffRgb = document.getElementById('compareDiffRgb');
 const compareDiffHsl = document.getElementById('compareDiffHsl');
+const compareNote = document.getElementById('compareNote');
 const startBtn = document.getElementById('startBtn');
 const giveupBtn = document.getElementById('giveupBtn');
 const highScoreElement = document.getElementById('highScore');
@@ -318,9 +319,6 @@ function hideMessage() {
 
 /* ------------------------------ 选错结算：颜色对照 ------------------------------ */
 
-// 与样式表中的断点保持一致：宽于该值时间对照面板位于棋盘右侧，否则堆叠在下方
-const COMPARE_SIDE_QUERY = window.matchMedia('(min-width: 640px)');
-
 function formatRgbTriplet(rgb) {
     return `rgb(${rgb[0]}, ${rgb[1]}, ${rgb[2]})`;
 }
@@ -328,20 +326,6 @@ function formatRgbTriplet(rgb) {
 function formatHslTriplet(rgb) {
     const hsl = ColorEngine.rgbToHsl(rgb);
     return `hsl(${hsl[0]}, ${hsl[1]}%, ${hsl[2]}%)`;
-}
-
-/** 对照面板占用的空间：宽屏为右侧面板 + 间距，窄屏为下方堆叠高度 */
-function getCompareReserve() {
-    if (!colorCompare.classList.contains('show')) {
-        return { width: 0, height: 0 };
-    }
-    const styles = getComputedStyle(gridContainer);
-    const columnGap = parseFloat(styles.columnGap) || 0;
-    const rowGap = parseFloat(styles.rowGap) || 0;
-    if (COMPARE_SIDE_QUERY.matches) {
-        return { width: colorCompare.offsetWidth + columnGap, height: 0 };
-    }
-    return { width: 0, height: colorCompare.offsetHeight + rowGap };
 }
 
 function showColorCompare(puzzle) {
@@ -364,16 +348,15 @@ function showColorCompare(puzzle) {
     compareDiffRgb.textContent = diffRgbText;
     compareDiffHsl.textContent = diffHslText;
     compareDelta.textContent = `ΔE ${formatDeltaE(puzzle.actualDeltaE)}`;
+    compareNote.textContent = ColorEngine.describeDifference(baseRgb, diffRgb);
 
     colorCompare.classList.add('show');
     colorCompare.setAttribute('aria-hidden', 'false');
-    gridContainer.classList.add('has-compare');
 }
 
 function hideColorCompare() {
     colorCompare.classList.remove('show');
     colorCompare.setAttribute('aria-hidden', 'true');
-    gridContainer.classList.remove('has-compare');
     colorGrid.classList.remove('reveal');
 }
 
@@ -517,10 +500,10 @@ function computeGridMetrics(gridSize, gapOverride) {
     const padX = parseFloat(styles.paddingLeft) + parseFloat(styles.paddingRight);
     const padY = parseFloat(styles.paddingTop) + parseFloat(styles.paddingBottom);
     const gap = Number.isFinite(gapOverride) ? gapOverride : getBaseGap(gridSize);
-    const reserve = getCompareReserve();
-    const availableWidth = Math.max(120, gridContainer.clientWidth - padX - reserve.width);
-    // 与 .color-grid-container 的 max-height: 600px 保持一致（减去 2px 边框）
-    const availableHeight = Math.max(160, 600 - padY - reserve.height - 2);
+    // 对照面板位于启动卡片之外，棋盘始终按游戏区域自身尺寸排版，不会被面板挤压
+    const availableWidth = Math.max(120, gridContainer.clientWidth - padX);
+    // 与 .color-grid-container 的 max-height: 600px 保持一致（减去边框）
+    const availableHeight = Math.max(160, 600 - padY - 2);
     const size = Math.min(
         (availableWidth - (gridSize - 1) * gap) / gridSize,
         (availableHeight - (gridSize - 1) * gap) / gridSize,
@@ -835,7 +818,6 @@ function endGame(reason) {
         // 保留全部色块原始颜色（不压暗），并在棋盘一侧给出两种颜色的对照
         colorGrid.classList.add('reveal');
         showColorCompare(gameState.puzzle);
-        layoutGrid();
         gridContainer.classList.add('shake');
         AudioFX.playIncorrect();
     } else {

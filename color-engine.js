@@ -240,6 +240,38 @@
         return [parseInt(match[1], 10), parseInt(match[2], 10), parseInt(match[3], 10)];
     }
 
+    /** 计算 Lab 差异的明度 / 彩度 / 色相分量（CIE76 分解），用于生成简短描述 */
+    function describeDifference(baseRgb, diffRgb) {
+        const base = Array.isArray(baseRgb) ? baseRgb : parseRgbString(baseRgb);
+        const diff = Array.isArray(diffRgb) ? diffRgb : parseRgbString(diffRgb);
+        if (!base || !diff) return '';
+
+        const lab1 = rgbToLab(base);
+        const lab2 = rgbToLab(diff);
+        const dL = lab2[0] - lab1[0];
+        const a1 = lab1[1], b1 = lab1[2], a2 = lab2[1], b2 = lab2[2];
+        const C1 = Math.hypot(a1, b1);
+        const C2 = Math.hypot(a2, b2);
+        const dC = C2 - C1;
+        const dA = a2 - a1;
+        const dB = b2 - b1;
+        const dH = Math.sqrt(Math.max(0, dA * dA + dB * dB - dC * dC));
+        const mL = Math.abs(dL);
+        const mC = Math.abs(dC);
+        const mH = dH;
+        const total = Math.hypot(dL, dA, dB);
+
+        if (total < 1e-6) return '与其他色块几乎一致';
+        // 生成器以明度变化为主，明度分量达到 35% 时优先描述深浅；其余再比较彩度与色相
+        if (mL >= total * 0.35) {
+            return dL < 0 ? '不同的色块比其他色块更深' : '不同的色块比其他色块更浅';
+        }
+        if (mC >= mH) {
+            return dC > 0 ? '不同的色块比其他色块更鲜艳' : '不同的色块比其他色块更柔和';
+        }
+        return '不同的色块与其他色块色相略有不同';
+    }
+
     function deltaE(rgb1, rgb2) {
         const a = parseRgbString(rgb1);
         const b = parseRgbString(rgb2);
@@ -448,6 +480,7 @@
         rgbToHsl,
         rgbToString,
         parseRgbString,
+        describeDifference,
         deltaE,
         createColorPair
     };
