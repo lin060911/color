@@ -1,8 +1,9 @@
 'use strict';
 
 const MAX_STAGE = 50;
-const ROUND_DELAY = 320;      // 答对后进入下一题的间隔（毫秒）
-const STAGE_UP_DELAY = 560;   // 升阶庆祝后进入下一题的间隔（毫秒）
+const ROUND_DELAY = 380;      // 答对后进入下一题的间隔（毫秒）
+const STAGE_UP_DELAY = 760;   // 升阶庆祝后进入下一题的间隔（毫秒）
+const START_MESSAGE_HOLD = 1400; // 开局提示自动收起时间（毫秒）
 const TIMER_TICK_MS = 100;    // 计时器刷新间隔，基于时间戳避免后台节流导致计时漂移
 const STORAGE_KEYS = {
     highScore: 'colorVisionHighScore',
@@ -42,6 +43,7 @@ const gameState = {
     differentColor: null,
     shape: 'square',
     shapeRadius: 4,
+    gap: 8,
     isClickLocked: true,
     pendingGridTimer: null,
     roundToken: 0,
@@ -62,7 +64,8 @@ const gameState = {
     isTimeMode: localStorage.getItem(STORAGE_KEYS.timeMode) === 'true',
     currentTheme: readStoredTheme(),
     muted: localStorage.getItem(STORAGE_KEYS.muted) === 'true',
-    notificationTimer: null
+    notificationTimer: null,
+    messageTimer: null
 };
 
 const difficultyCurve = [
@@ -106,16 +109,16 @@ const difficultyCurve = [
     { stage: 38, gridSize: 8, colorDiff: 5.4, shape: 'round-square', shapeRadius: 30, difficultyType: '形状变化' },
     { stage: 39, gridSize: 8, colorDiff: 5.3, shape: 'round-square', shapeRadius: 33, difficultyType: '形状变化' },
     { stage: 40, gridSize: 8, colorDiff: 5.2, shape: 'circle', shapeRadius: 50, difficultyType: '形状变化' },
-    { stage: 41, gridSize: 6, colorDiff: 3.8, shape: 'circle', shapeRadius: 50, difficultyType: '返璞归真' },
-    { stage: 42, gridSize: 5, colorDiff: 3.6, shape: 'circle', shapeRadius: 50, difficultyType: '返璞归真' },
-    { stage: 43, gridSize: 4, colorDiff: 3.4, shape: 'circle', shapeRadius: 50, difficultyType: '返璞归真' },
-    { stage: 44, gridSize: 3, colorDiff: 3.2, shape: 'circle', shapeRadius: 50, difficultyType: '返璞归真' },
-    { stage: 45, gridSize: 2, colorDiff: 2.6, shape: 'circle', shapeRadius: 50, difficultyType: '返璞归真' },
-    { stage: 46, gridSize: 2, colorDiff: 2.3, shape: 'circle', shapeRadius: 50, difficultyType: '色差减小' },
-    { stage: 47, gridSize: 2, colorDiff: 2.0, shape: 'circle', shapeRadius: 50, difficultyType: '色差减小' },
-    { stage: 48, gridSize: 2, colorDiff: 1.8, shape: 'circle', shapeRadius: 50, difficultyType: '色差减小' },
-    { stage: 49, gridSize: 2, colorDiff: 1.6, shape: 'circle', shapeRadius: 50, difficultyType: '色差减小' },
-    { stage: 50, gridSize: 4, colorDiff: 1.0, shape: 'circle', shapeRadius: 50, difficultyType: '最终难度' }
+    { stage: 41, gridSize: 6, colorDiff: 3.8, gap: 10, shape: 'circle', shapeRadius: 50, difficultyType: '返璞归真' },
+    { stage: 42, gridSize: 5, colorDiff: 3.6, gap: 14, shape: 'circle', shapeRadius: 50, difficultyType: '间距拉大' },
+    { stage: 43, gridSize: 4, colorDiff: 3.4, gap: 18, shape: 'circle', shapeRadius: 50, difficultyType: '间距拉大' },
+    { stage: 44, gridSize: 3, colorDiff: 3.2, gap: 22, shape: 'circle', shapeRadius: 50, difficultyType: '间距拉大' },
+    { stage: 45, gridSize: 2, colorDiff: 2.6, gap: 28, shape: 'circle', shapeRadius: 50, difficultyType: '间距拉大' },
+    { stage: 46, gridSize: 2, colorDiff: 2.3, gap: 32, shape: 'circle', shapeRadius: 50, difficultyType: '色差减小' },
+    { stage: 47, gridSize: 2, colorDiff: 2.0, gap: 36, shape: 'circle', shapeRadius: 50, difficultyType: '色差减小' },
+    { stage: 48, gridSize: 2, colorDiff: 1.8, gap: 40, shape: 'circle', shapeRadius: 50, difficultyType: '色差减小' },
+    { stage: 49, gridSize: 2, colorDiff: 1.6, gap: 44, shape: 'circle', shapeRadius: 50, difficultyType: '色差减小' },
+    { stage: 50, gridSize: 4, colorDiff: 1.0, gap: 36, shape: 'circle', shapeRadius: 50, difficultyType: '最终难度' }
 ];
 
 const multiplierByStage = {
@@ -147,6 +150,14 @@ const targetCountElement = document.getElementById('targetCount');
 const targetLabelElement = document.getElementById('targetLabel');
 const targetDetailElement = document.getElementById('targetDetail');
 const messageElement = document.getElementById('message');
+const colorCompare = document.getElementById('colorCompare');
+const compareDelta = document.getElementById('compareDelta');
+const compareBaseSwatch = document.getElementById('compareBaseSwatch');
+const compareDiffSwatch = document.getElementById('compareDiffSwatch');
+const compareBaseRgb = document.getElementById('compareBaseRgb');
+const compareBaseHsl = document.getElementById('compareBaseHsl');
+const compareDiffRgb = document.getElementById('compareDiffRgb');
+const compareDiffHsl = document.getElementById('compareDiffHsl');
 const startBtn = document.getElementById('startBtn');
 const giveupBtn = document.getElementById('giveupBtn');
 const highScoreElement = document.getElementById('highScore');
@@ -162,6 +173,7 @@ const previewGridSize = document.getElementById('previewGridSize');
 const previewColorDiff = document.getElementById('previewColorDiff');
 const previewMultiplier = document.getElementById('previewMultiplier');
 const previewShape = document.getElementById('previewShape');
+const previewGap = document.getElementById('previewGap');
 const applySettingsBtn = document.getElementById('applySettingsBtn');
 const sliderMarks = document.querySelectorAll('.slider-mark');
 const timeSettings = document.getElementById('timeSettings');
@@ -275,9 +287,94 @@ function showNotification(message) {
     }, 2000);
 }
 
-function showMessage(text, type) {
+/**
+ * 在棋盘中央显示反馈浮层
+ * @param {string} text 反馈文案
+ * @param {string} type 样式类型（correct / stage-up / game-over / victory ...）
+ * @param {number} [holdMs] 自动收起时间；不传则保持到下一次 hideMessage / showMessage
+ */
+function showMessage(text, type, holdMs) {
+    if (gameState.messageTimer) {
+        clearTimeout(gameState.messageTimer);
+        gameState.messageTimer = null;
+    }
     messageElement.textContent = text;
-    messageElement.className = `message ${type || ''}`.trim();
+    messageElement.className = ['message', type || '', 'show'].filter(Boolean).join(' ');
+    if (Number.isFinite(holdMs) && holdMs > 0) {
+        gameState.messageTimer = setTimeout(function () {
+            gameState.messageTimer = null;
+            hideMessage();
+        }, holdMs);
+    }
+}
+
+function hideMessage() {
+    if (gameState.messageTimer) {
+        clearTimeout(gameState.messageTimer);
+        gameState.messageTimer = null;
+    }
+    messageElement.className = 'message';
+}
+
+/* ------------------------------ 选错结算：颜色对照 ------------------------------ */
+
+// 与样式表中的断点保持一致：宽于该值时间对照面板位于棋盘右侧，否则堆叠在下方
+const COMPARE_SIDE_QUERY = window.matchMedia('(min-width: 640px)');
+
+function formatRgbTriplet(rgb) {
+    return `rgb(${rgb[0]}, ${rgb[1]}, ${rgb[2]})`;
+}
+
+function formatHslTriplet(rgb) {
+    const hsl = ColorEngine.rgbToHsl(rgb);
+    return `hsl(${hsl[0]}, ${hsl[1]}%, ${hsl[2]}%)`;
+}
+
+/** 对照面板占用的空间：宽屏为右侧面板 + 间距，窄屏为下方堆叠高度 */
+function getCompareReserve() {
+    if (!colorCompare.classList.contains('show')) {
+        return { width: 0, height: 0 };
+    }
+    const styles = getComputedStyle(gridContainer);
+    const columnGap = parseFloat(styles.columnGap) || 0;
+    const rowGap = parseFloat(styles.rowGap) || 0;
+    if (COMPARE_SIDE_QUERY.matches) {
+        return { width: colorCompare.offsetWidth + columnGap, height: 0 };
+    }
+    return { width: 0, height: colorCompare.offsetHeight + rowGap };
+}
+
+function showColorCompare(puzzle) {
+    if (!puzzle) return;
+    const baseRgb = ColorEngine.parseRgbString(puzzle.baseColor);
+    const diffRgb = ColorEngine.parseRgbString(puzzle.diffColor);
+    if (!baseRgb || !diffRgb) return;
+
+    const baseRgbText = formatRgbTriplet(baseRgb);
+    const baseHslText = formatHslTriplet(baseRgb);
+    const diffRgbText = formatRgbTriplet(diffRgb);
+    const diffHslText = formatHslTriplet(diffRgb);
+
+    compareBaseSwatch.style.backgroundColor = baseRgbText;
+    compareDiffSwatch.style.backgroundColor = diffRgbText;
+    compareBaseSwatch.setAttribute('aria-label', `其他颜色：${baseRgbText}，${baseHslText}`);
+    compareDiffSwatch.setAttribute('aria-label', `不同颜色：${diffRgbText}，${diffHslText}`);
+    compareBaseRgb.textContent = baseRgbText;
+    compareBaseHsl.textContent = baseHslText;
+    compareDiffRgb.textContent = diffRgbText;
+    compareDiffHsl.textContent = diffHslText;
+    compareDelta.textContent = `ΔE ${formatDeltaE(puzzle.actualDeltaE)}`;
+
+    colorCompare.classList.add('show');
+    colorCompare.setAttribute('aria-hidden', 'false');
+    gridContainer.classList.add('has-compare');
+}
+
+function hideColorCompare() {
+    colorCompare.classList.remove('show');
+    colorCompare.setAttribute('aria-hidden', 'true');
+    gridContainer.classList.remove('has-compare');
+    colorGrid.classList.remove('reveal');
 }
 
 /* ------------------------------ 界面同步 ------------------------------ */
@@ -295,6 +392,7 @@ function updateUI() {
     stageDetailElement.textContent = stageData.difficultyType;
     scoreElement.textContent = String(gameState.score);
     gridSizeElement.textContent = `${gameState.gridSize}×${gameState.gridSize}`;
+    gridSizeElement.title = stageData.gap ? `色块间距 ${stageData.gap}px` : '';
 
     const shownDE = Number.isFinite(gameState.actualColorDiff) ? gameState.actualColorDiff : gameState.colorDiff;
     colorDiffElement.textContent = formatDeltaE(shownDE);
@@ -404,13 +502,25 @@ function stopRoundTimers() {
 
 /* ------------------------------ 色块网格 ------------------------------ */
 
-function computeGridMetrics(gridSize) {
+/** 常规网格的默认间距（像素） */
+function getBaseGap(gridSize) {
+    return gridSize <= 3 ? 8 : (gridSize <= 5 ? 6 : 4);
+}
+
+/** 取阶段配置的色块间距；未单独配置时使用默认间距 */
+function getStageGap(stageData) {
+    return Number.isFinite(stageData.gap) ? stageData.gap : getBaseGap(stageData.gridSize);
+}
+
+function computeGridMetrics(gridSize, gapOverride) {
     const styles = getComputedStyle(gridContainer);
     const padX = parseFloat(styles.paddingLeft) + parseFloat(styles.paddingRight);
     const padY = parseFloat(styles.paddingTop) + parseFloat(styles.paddingBottom);
-    const gap = gridSize <= 3 ? 8 : (gridSize <= 5 ? 6 : 4);
-    const availableWidth = Math.max(120, gridContainer.clientWidth - padX);
-    const availableHeight = Math.max(160, 600 - padY); // 与 .color-grid-container 的 max-height 保持一致
+    const gap = Number.isFinite(gapOverride) ? gapOverride : getBaseGap(gridSize);
+    const reserve = getCompareReserve();
+    const availableWidth = Math.max(120, gridContainer.clientWidth - padX - reserve.width);
+    // 与 .color-grid-container 的 max-height: 600px 保持一致（减去 2px 边框）
+    const availableHeight = Math.max(160, 600 - padY - reserve.height - 2);
     const size = Math.min(
         (availableWidth - (gridSize - 1) * gap) / gridSize,
         (availableHeight - (gridSize - 1) * gap) / gridSize,
@@ -421,10 +531,10 @@ function computeGridMetrics(gridSize) {
 
 function renderPuzzle(puzzle) {
     const gridSize = puzzle.gridSize;
-    const metrics = computeGridMetrics(gridSize);
+    const metrics = computeGridMetrics(gridSize, puzzle.gap);
     colorGrid.style.gridTemplateColumns = `repeat(${gridSize}, ${metrics.size}px)`;
     colorGrid.style.gap = `${metrics.gap}px`;
-    colorGrid.classList.remove('finished');
+    colorGrid.classList.remove('finished', 'reveal');
     colorGrid.innerHTML = '';
 
     const totalCells = gridSize * gridSize;
@@ -453,7 +563,7 @@ function renderPuzzle(puzzle) {
 function layoutGrid() {
     const puzzle = gameState.puzzle;
     if (!puzzle || !colorGrid.children.length) return;
-    const metrics = computeGridMetrics(puzzle.gridSize);
+    const metrics = computeGridMetrics(puzzle.gridSize, puzzle.gap);
     colorGrid.style.gridTemplateColumns = `repeat(${puzzle.gridSize}, ${metrics.size}px)`;
     colorGrid.style.gap = `${metrics.gap}px`;
     Array.prototype.forEach.call(colorGrid.children, function (cell) {
@@ -465,9 +575,11 @@ function layoutGrid() {
 
 function generateColorGrid() {
     if (!gameState.isPlaying) return;
+    hideColorCompare();
     const stageData = getStageData(gameState.currentStage);
     const pair = ColorEngine.createColorPair(stageData.colorDiff);
     const totalCells = stageData.gridSize * stageData.gridSize;
+    const gap = getStageGap(stageData);
 
     const puzzle = {
         stage: gameState.currentStage,
@@ -477,11 +589,13 @@ function generateColorGrid() {
         diffColor: pair.diffColor,
         actualDeltaE: pair.deltaE,
         targetDeltaE: stageData.colorDiff,
-        shapeRadius: stageData.shapeRadius
+        shapeRadius: stageData.shapeRadius,
+        gap: gap
     };
 
     gameState.puzzle = puzzle;
     gameState.gridSize = stageData.gridSize;
+    gameState.gap = gap;
     gameState.colorDiff = stageData.colorDiff;
     gameState.actualColorDiff = pair.deltaE;
     gameState.baseColor = pair.baseColor;
@@ -493,8 +607,8 @@ function generateColorGrid() {
 
     renderPuzzle(puzzle);
     gameState.isClickLocked = false;
+    hideMessage();
     updateUI();
-    showMessage('请找出颜色不同的色块ψ(｀∇´)ψ', '');
 }
 
 function scheduleNextGrid(delay) {
@@ -610,6 +724,7 @@ function setInitialDifficulty(stage) {
     gameState.multiplier = getMultiplier(safeStage);
     gameState.shape = diff.shape;
     gameState.shapeRadius = diff.shapeRadius;
+    gameState.gap = getStageGap(diff);
     updateUI();
 }
 
@@ -672,10 +787,11 @@ function handleCellClick(index) {
             gameState.multiplier = getMultiplier(gameState.currentStage);
             gameState.shape = newDiff.shape;
             gameState.shapeRadius = newDiff.shapeRadius;
+            gameState.gap = getStageGap(newDiff);
             updateUI();
 
-            const messageRect = messageElement.getBoundingClientRect();
-            createParticles(messageRect.left + messageRect.width / 2, messageRect.top + messageRect.height / 2, 'var(--primary-color)', 20);
+            const gridRect = gridContainer.getBoundingClientRect();
+            createParticles(gridRect.left + gridRect.width / 2, gridRect.top + gridRect.height / 2, 'var(--primary-color)', 20);
             AudioFX.playStageUp();
             showMessage(`升级到第 ${gameState.currentStage} 阶段！${newDiff.difficultyType}`, 'stage-up');
             scheduleNextGrid(STAGE_UP_DELAY);
@@ -716,22 +832,29 @@ function endGame(reason) {
     colorGrid.classList.add('finished');
 
     if (reason === 'incorrect') {
+        // 保留全部色块原始颜色（不压暗），并在棋盘一侧给出两种颜色的对照
+        colorGrid.classList.add('reveal');
+        showColorCompare(gameState.puzzle);
+        layoutGrid();
         gridContainer.classList.add('shake');
         AudioFX.playIncorrect();
-    } else if (reason === 'timeup') {
-        gridContainer.classList.add('shake');
-        AudioFX.playGameOver();
-    } else if (reason === 'victory') {
-        gridContainer.classList.add('pulse-once');
-        AudioFX.playVictory();
-        const rect = gridContainer.getBoundingClientRect();
-        const cx = rect.left + rect.width / 2;
-        const cy = rect.top + rect.height / 2;
-        createParticles(cx, cy, 'var(--success-color)', 22, 'score');
-        createParticles(cx, cy, 'var(--primary-color)', 18);
-        createParticles(cx, cy, 'var(--warning-color)', 14);
     } else {
-        AudioFX.playGameOver();
+        hideColorCompare();
+        if (reason === 'timeup') {
+            gridContainer.classList.add('shake');
+            AudioFX.playGameOver();
+        } else if (reason === 'victory') {
+            gridContainer.classList.add('pulse-once');
+            AudioFX.playVictory();
+            const rect = gridContainer.getBoundingClientRect();
+            const cx = rect.left + rect.width / 2;
+            const cy = rect.top + rect.height / 2;
+            createParticles(cx, cy, 'var(--success-color)', 22, 'score');
+            createParticles(cx, cy, 'var(--primary-color)', 18);
+            createParticles(cx, cy, 'var(--warning-color)', 14);
+        } else {
+            AudioFX.playGameOver();
+        }
     }
 
     const prefix = isNewRecord ? '🎉 新纪录！' : '';
@@ -784,6 +907,7 @@ function initGame() {
         gameState.timeLeftMs = gameState.timeLimit * 1000;
     }
 
+    hideColorCompare();
     colorGrid.innerHTML = '';
     colorGrid.classList.remove('finished');
     setInitialDifficulty(gameState.initialDifficulty);
@@ -816,9 +940,9 @@ function startGame() {
     generateColorGrid();
 
     if (gameState.isTimeMode) {
-        showMessage(`⏱️ 限时模式开始！你有 ${gameState.timeLimit} 秒时间`, 'stage-up');
+        showMessage(`⏱️ 限时模式开始！你有 ${gameState.timeLimit} 秒时间`, 'stage-up', START_MESSAGE_HOLD + 500);
     } else {
-        showMessage('开始啦！找出不同的色块吧 ψ(｀∇´)ψ', 'stage-up');
+        showMessage('开始啦！找出不同的色块吧 ψ(｀∇´)ψ', 'stage-up', START_MESSAGE_HOLD);
     }
 }
 
@@ -833,6 +957,7 @@ function updateDifficultyPreview(stage) {
     if (diff.shape === 'circle') previewShape.textContent = '圆形';
     else if (diff.shape === 'round-square') previewShape.textContent = '圆角方形';
     else previewShape.textContent = '正方形';
+    previewGap.textContent = Number.isFinite(diff.gap) ? `${diff.gap}px` : '标准';
     selectedDifficultyDisplay.textContent = `${diff.stage} 级`;
     sliderMarks.forEach(mark => {
         mark.classList.remove('active');

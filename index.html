@@ -5,7 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
     <meta name="theme-color" content="#4299e1">
     <title>色彩大师</title>
-    <link rel="icon" type="image/svg+xml" href="favicon.svg">
+    <link rel="icon" type="image/webp" href="color.webp">
+    <link rel="apple-touch-icon" href="color.webp">
     <link rel="stylesheet" href="style.css">
 </head>
 <body class="theme-0 light-theme">
@@ -80,10 +81,31 @@
         </div>
 
         <div class="color-grid-container">
-            <div id="colorGrid" class="color-grid" style="grid-template-columns: repeat(2, 72px);" aria-label="色块网格"></div>
+            <div class="grid-area">
+                <div id="colorGrid" class="color-grid" style="grid-template-columns: repeat(2, 72px);" aria-label="色块网格"></div>
+                <div id="message" class="message" role="status" aria-live="polite" aria-atomic="true"></div>
+            </div>
+            <div id="colorCompare" class="color-compare" role="group" aria-label="本局颜色对照" aria-hidden="true">
+                <div class="compare-head">
+                    <span class="compare-title">本局颜色对照</span>
+                    <span class="compare-delta" id="compareDelta"></span>
+                </div>
+                <div class="compare-pair">
+                    <div class="compare-item">
+                        <div class="compare-swatch" id="compareBaseSwatch" role="img"></div>
+                        <div class="compare-name">其他</div>
+                        <div class="compare-code" id="compareBaseRgb"></div>
+                        <div class="compare-code" id="compareBaseHsl"></div>
+                    </div>
+                    <div class="compare-item">
+                        <div class="compare-swatch" id="compareDiffSwatch" role="img"></div>
+                        <div class="compare-name">不同</div>
+                        <div class="compare-code" id="compareDiffRgb"></div>
+                        <div class="compare-code" id="compareDiffHsl"></div>
+                    </div>
+                </div>
+            </div>
         </div>
-
-        <div id="message" class="message" role="status" aria-live="polite" aria-atomic="true"></div>
 
         <div class="controls">
             <button id="startBtn">开始游戏</button>
@@ -98,7 +120,7 @@
 
     <p class="footer-text">
         <br>
-        v2.0.0 · 色彩感知引擎<br>© 2026 L1Nzy<br>lin060911@qq.com
+        v2.2.0 · 色彩感知引擎<br>© 2026 L1Nzy<br>lin060911@qq.com
     </p>
 
     <div class="panel-overlay" id="panelOverlay"></div>
@@ -144,6 +166,10 @@
                             <div class="difficulty-preview-item">
                                 <div class="difficulty-preview-label">形状</div>
                                 <div id="previewShape" class="difficulty-preview-value">正方形</div>
+                            </div>
+                            <div class="difficulty-preview-item">
+                                <div class="difficulty-preview-label">色块间距</div>
+                                <div id="previewGap" class="difficulty-preview-value">标准</div>
                             </div>
                         </div>
                     </div>
@@ -196,10 +222,10 @@
             <div class="panel-body">
                 <div class="instructions" id="rulesSection">
                     <ul>
-                        <li><strong>经典模式</strong>：找出网格中颜色不同的色块并点击，每正确 3 次进入下一阶段，难度与得分倍率随之提升；选错则本局结束。完成全部 50 个阶段即可通关。</li>
+                        <li><strong>经典模式</strong>：找出网格中颜色不同的色块并点击，每正确 3 次进入下一阶段，难度与得分倍率随之提升；选错则本局结束，并在棋盘一侧给出“其他 / 不同”两种颜色的色块对照及对应 RGB、HSL 值。完成全部 50 个阶段即可通关。</li>
                         <li><strong>限时模式</strong>：在限定时间内尽可能多地找出不同色块，<strong>期间难度不会提升</strong>；时间耗尽或选错即结束，按 [得分/秒] 计入成绩。</li>
                         <li>拖动滑块选择难度和时长后，<strong>记得点击“应用设置”</strong>。</li>
-                        <li>第 41 阶段起为《返璞归真》：在更少的色块与更柔和的色调中挑战极致辨识力；第 50 阶段为最终难度。</li>
+                        <li>第 41 阶段起为《返璞归真》：在更少的色块与更柔和的色调中挑战极致辨识力，<strong>色块之间的间距也会逐阶段拉大</strong>；第 50 阶段为最终难度。</li>
                         <li>点击右上角 🔊 可随时开关音效；点击标题里的 🌈 可切换主题。</li>
                     </ul>
                 </div>
