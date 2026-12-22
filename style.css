@@ -1131,6 +1131,12 @@
         .compare-pair {
             display: grid;
             grid-template-columns: 1fr 1fr;
+            gap: 0;
+            position: relative;
+            border-radius: 10px;
+            overflow: hidden;
+            /* 只在外围画一圈描边，两个色块之间不画分隔线 */
+            box-shadow: 0 0 0 1px var(--cell-border);
         }
 
         .compare-item {
@@ -1142,16 +1148,7 @@
         .compare-swatch {
             height: 56px;
             background: var(--border-color);
-            box-shadow: inset 0 0 0 1px var(--cell-border);
             transition: background-color 0.25s ease;
-        }
-
-        .compare-item:first-child .compare-swatch {
-            border-radius: 10px 0 0 10px;
-        }
-
-        .compare-item:last-child .compare-swatch {
-            border-radius: 0 10px 10px 0;
         }
 
         .compare-name {
